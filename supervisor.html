@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Supervisor — Dashboard Chiller</title>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:0;background:#f1f5f9;color:#0f172a;}
+    header{background:#0f172a;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+    main{max-width:1120px;margin:20px auto;padding:0 16px;}
+    .card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:14px;}
+    .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px;}
+    .kpi{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;}
+    .kpi b{font-size:22px;display:block;margin-top:4px;}
+    table{width:100%;border-collapse:collapse;font-size:13px;}
+    th,td{border-bottom:1px solid #e2e8f0;padding:8px;text-align:left;}
+    button{border:0;border-radius:8px;padding:8px 12px;background:#0284c7;color:#fff;font-weight:700;cursor:pointer;}
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Dashboard Supervisor (Sumber: Google Sheets)</strong>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <input id="leaderName" value="Budi (SPV-01)" style="padding:6px 8px;border-radius:6px;border:0;" />
+      <button onclick="loadData()">Refresh</button>
+      <button onclick="exportCSV()">Export CSV</button>
+    </div>
+  </header>
+  <main>
+    <div class="kpis">
+      <div class="kpi">Total Log<b id="kTotal">0</b></div>
+      <div class="kpi">Level C<b id="kC" style="color:#991b1b;">0</b></div>
+      <div class="kpi">Pending Sign-off<b id="kP" style="color:#854d0e;">0</b></div>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Waktu/Shift</th><th>Teknisi</th><th>Set/Act</th><th>Bar</th><th>Level</th><th>Catatan</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+  </main>
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbyTOb1wuG9yd1BIt2lJ8jbzucEuHfm5iPUdy64Ohxtn8Ei3xR93Arx7TWi3ZUMJB1A7/exec";
+    let cache = [];
+
+    async function loadData(){
+      const res = await fetch(GAS_URL);
+      const json = await res.json();
+      cache = json.logs || [];
+      document.getElementById("kTotal").textContent = cache.length;
+      document.getElementById("kC").textContent = cache.filter(r=>r.MaxLevel==="C").length;
+      document.getElementById("kP").textContent = cache.filter(r=>r.Status_Leader!=="Verified").length;
+      document.getElementById("body").innerHTML = cache.map(r=>`
+        <tr>
+          <td>${r.Timestamp}<br><small>${r.Shift}</small></td>
+          <td>${r.Teknisi}</td>
+          <td>${r.Setting_C}°C / ${r.Actual_C}°C</td>
+          <td>${r.Press_bar}</td>
+          <td><strong>${r.MaxLevel}</strong></td>
+          <td>${r.Catatan||"-"}</td>
+          <td>${r.Status_Leader==="Verified"?`Verified (${r.Leader_By})`:"Pending"}</td>
+          <td>${r.Status_Leader!=="Verified"?`<button onclick="verify('${r.Log_ID}')">Sign-off</button>`:"-"}</td>
+        </tr>`).join("");
+    }
+
+    async function verify(logId){
+      const leaderBy = document.getElementById("leaderName").value.trim() || "Budi (SPV-01)";
+      await fetch(GAS_URL, { method:"POST", mode:"no-cors", body:JSON.stringify({ action:"verify", logId, leaderBy }) });
+      setTimeout(loadData, 900);
+    }
+
+    function exportCSV(){
+      const h = ["Log_ID","Timestamp","Shift","Teknisi","Asset_ID","Setting_C","Actual_C","Press_bar","MaxLevel","Catatan","Status_Leader","Leader_By"];
+      const rows = cache.map(r=>h.map(k=>`"${String(r[k]??"").replace(/"/g,'""')}"`).join(","));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF"+[h.join(","),...rows].join("\n")],{type:"text/csv;charset=utf-8;"}));
+      a.download = "chiller-sheets-rekap.csv";
+      a.click();
+    }
+
+    loadData();
+  </script>
+</body>
+</html>

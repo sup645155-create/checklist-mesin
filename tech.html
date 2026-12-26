@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teknisi — Pemilihan Unit Mesin</title>
+  <style>
+    :root { --line:#e2e8f0; --brand:#0284c7; --navy:#0f4c81; --a-bg:#dcfce7; --a-fg:#166534; --b-bg:#fef9c3; --b-fg:#854d0e; --c-bg:#fee2e2; --c-fg:#991b1b; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    body { margin:0; background:#f8fafc; color:#0f172a; }
+    header { background:var(--navy); color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    main { max-width:1180px; margin:20px auto; padding:0 16px 40px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:16px; }
+    .hidden { display:none !important; }
+    .hub-top { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:18px; }
+    .hub-top h2 { margin:0; font-size:28px; }
+    .hub-top p { margin:4px 0 0; color:#64748b; }
+    .qr-wrap { display:flex; align-items:center; gap:10px; }
+    .qr-grid { width:64px; height:64px; border:1px solid var(--line); border-radius:8px; padding:5px; display:grid; grid-template-columns:repeat(5,1fr); gap:2px; background:#fff; }
+    .qr-code { background:#f1f5f9; padding:4px 8px; border-radius:6px; font-family:monospace; font-size:12px; }
+    .grid-5 { display:grid; grid-template-columns:repeat(5,minmax(170px,1fr)); gap:14px; overflow-x:auto; }
+    .m-card { border:1.5px solid var(--line); border-radius:14px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:12px; background:#fff; }
+    .m-card.active { border-color:var(--brand); }
+    .m-card.locked { background:#f8fafc; opacity:.75; }
+    .thumb { height:108px; border-radius:10px; background:#eef2f6; color:#475569; display:flex; align-items:center; justify-content:center; text-align:center; font-weight:700; font-size:14px; padding:10px; }
+    .thumb.active { background:#dbeafe; color:var(--navy); }
+    button { border:0; border-radius:10px; padding:11px 14px; font-weight:700; cursor:pointer; background:var(--brand); color:#fff; }
+    button.ghost { background:#f1f5f9; color:#94a3b8; cursor:not-allowed; }
+    button.ok { background:#15803d; }
+    button.sec { background:#334155; }
+    input, select, textarea { width:100%; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { border-bottom:1px solid var(--line); padding:9px 8px; text-align:left; }
+    th { background:#f8fafc; }
+    .badge { padding:3px 9px; border-radius:999px; font-weight:700; font-size:12px; }
+    .badge-A { background:var(--a-bg); color:var(--a-fg); }
+    .badge-B { background:var(--b-bg); color:var(--b-fg); }
+    .badge-C { background:var(--c-bg); color:var(--c-fg); }
+    .err { color:#b91c1c; font-weight:600; font-size:13px; margin-top:8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>Portal Teknisi (QR Scan)</strong>
+      <div style="font-size:12px;color:#cbd5e1;">Form acuan: FMT-GNR-507 Rev.001 • Mode Input Saja</div>
+    </div>
+    <div id="hdrUser" style="font-size:13px;"></div>
+  </header>
+
+  <main>
+    <!-- LOGIN -->
+    <section id="viewLogin" class="card" style="max-width:440px;margin:28px auto;">
+      <h2 style="margin-top:0;">Login Teknisi</h2>
+      <div style="margin-bottom:10px;">
+        <label for="techUser">Nama / ID Teknisi</label>
+        <select id="techUser">
+          <option value="">-- Pilih Teknisi --</option>
+          <option>Rudi (MT-01)</option>
+          <option>Gilang (MT-02)</option>
+        </select>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label for="techPin">Password / PIN</label>
+        <input type="password" id="techPin" placeholder="Demo: 1234" />
+      </div>
+      <div style="margin-bottom:14px;">
+        <label for="techShift">Shift</label>
+        <select id="techShift">
+          <option>Shift 1</option>
+          <option>Shift 2</option>
+          <option>Shift 3</option>
+        </select>
+      </div>
+      <button type="button" onclick="login()" style="width:100%;">Masuk</button>
+      <div id="loginErr" class="err"></div>
+    </section>
+
+    <!-- HUB -->
+    <section id="viewHub" class="card hidden">
+      <div class="hub-top">
+        <div>
+          <h2>Pemilihan Unit Mesin</h2>
+          <p>Fase uji coba aktif di <strong>Chiller</strong>. Unit lain disiapkan untuk tahap berikutnya.</p>
+        </div>
+        <div class="qr-wrap">
+          <div id="qrBox" class="qr-grid"></div>
+          <div>
+            <div style="font-size:12px;font-weight:700;">QR Pilot:</div>
+            <div id="assetLabel" class="qr-code">CHILLER-UTL-01</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-5">
+        <div class="m-card active">
+          <div>
+            <div class="thumb active">CHILLER<br>FMT-GNR-507</div>
+            <h3 style="margin:12px 0 4px;">Chiller (Pilot Aktif)</h3>
+            <div style="font-size:13px;color:#64748b;">10 item • Level A / B / C</div>
+          </div>
+          <button type="button" onclick="openForm()">Isi Checklist</button>
+        </div>
+        <div class="m-card locked"><div><div class="thumb">Thermoforming<br>FT 700</div><h3 style="margin:12px 0 4px;">FT 700</h3><div style="font-size:13px;color:#64748b;">Tahap berikutnya</div></div><button type="button" class="ghost" disabled>Belum Aktif</button></div>
+        <div class="m-card locked"><div><div class="thumb">Thermoforming<br>FT 900</div><h3 style="margin:12px 0 4px;">FT 900</h3><div style="font-size:13px;color:#64748b;">Tahap berikutnya</div></div><button type="button" class="ghost" disabled>Belum Aktif</button></div>
+        <div class="m-card locked"><div><div class="thumb">Mesin Blow<br>Molding</div><h3 style="margin:12px 0 4px;">Mesin Blow</h3><div style="font-size:13px;color:#64748b;">Tahap berikutnya</div></div><button type="button" class="ghost" disabled>Belum Aktif</button></div>
+        <div class="m-card locked"><div><div class="thumb">Mesin Straw<br>Line</div><h3 style="margin:12px 0 4px;">Mesin Straw</h3><div style="font-size:13px;color:#64748b;">Tahap berikutnya</div></div><button type="button" class="ghost" disabled>Belum Aktif</button></div>
+      </div>
+    </section>
+
+    <!-- FORM CHILLER -->
+    <section id="viewForm" class="card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <h2 style="margin:0;">Checklist Harian Chiller</h2>
+        <button type="button" class="sec" onclick="show('viewHub')">Kembali ke Unit</button>
+      </div>
+      <table>
+        <thead><tr><th>No</th><th>Item Check</th><th>Standar A</th><th>Nilai / Pilihan</th><th>Level</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div style="margin-top:12px;">
+        <label for="note">Keterangan / Temuan (Wajib jika ada Level B atau C)</label>
+        <textarea id="note" rows="2"></textarea>
+      </div>
+      <div id="formErr" class="err"></div>
+      <div style="margin-top:12px;display:flex;gap:10px;">
+        <button type="button" id="btnSend" class="ok" onclick="sendChecklist()">Kirim Checklist</button>
+      </div>
+    </section>
+
+    <!-- KONFIRMASI TERKIRIM -->
+    <section id="viewDone" class="card hidden" style="max-width:520px;margin:28px auto;text-align:center;">
+      <h2 style="color:#15803d;margin-top:0;">Checklist Terkirim</h2>
+      <p id="doneMeta" style="color:#475569;"></p>
+      <button type="button" onclick="show('viewHub')">Kembali ke Pemilihan Unit</button>
+    </section>
+  </main>
+
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbyTOb1wuG9yd1BIt2lJ8jbzucEuHfm5iPUdy64Ohxtn8Ei3xR93Arx7TWi3ZUMJB1A7/exec";
+    const assetId = new URLSearchParams(location.search).get("asset") || "CHILLER-UTL-01";
+    let session = null;
+
+    const ITEMS = [
+      { no:1, name:"Temperature Setting", std:"8–12 °C", type:"num", def:8 },
+      { no:2, name:"Temperature Actual", std:"±5°C dr setting", type:"num", def:10 },
+      { no:3, name:"Kebersihan Kondensor", std:"Bersih", type:"sel", opts:["Bersih","Kotor"] },
+      { no:4, name:"Filter Condensor", std:"Bersih", type:"sel", opts:["Bersih","Kotor"] },
+      { no:5, name:"Tekanan Air", std:"4–6 bar", type:"num", def:5 },
+      { no:6, name:"Kebocoran Air", std:"Tidak Bocor", type:"sel", opts:["Tidak Bocor","Bocor"] },
+      { no:7, name:"Level Oil Compressor", std:"≥ 3/4 level", type:"sel", opts:["OK (>=3/4)","<3/4 level","Rendah"] },
+      { no:8, name:"Electrode", std:"Normal (O)", type:"sel", opts:["O","-","X"] },
+      { no:9, name:"Strainer", std:"Bersih / OK", type:"sel", opts:["Bersih","Kotor","Bocor"] },
+      { no:10, name:"Kebersihan Mesin", std:"Bersih", type:"sel", opts:["Bersih","Kotor"] }
+    ];
+
+    function show(id){
+      ["viewLogin","viewHub","viewForm","viewDone"].forEach(x => document.getElementById(x).classList.add("hidden"));
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function login(){
+      const u = document.getElementById("techUser").value;
+      const s = document.getElementById("techShift").value;
+      const pin = document.getElementById("techPin").value.trim();
+      const errEl = document.getElementById("loginErr");
+      errEl.textContent = "";
+
+      if (!u) { errEl.textContent = "Pilih nama/ID teknisi terlebih dahulu."; return; }
+      if (pin !== "1234") { errEl.textContent = "PIN salah. Gunakan 1234 untuk demo."; return; }
+
+      session = { user: u, shift: s };
+      document.getElementById("hdrUser").textContent = `${u} • ${s}`;
+      document.getElementById("assetLabel").textContent = assetId;
+      show("viewHub");
+    }
+
+    function grade(no, val, setVal){
+      if (no===1){ const n=Number(val); return (n>=8&&n<=12)?"A":(n>=6&&n<8)?"B":"C"; }
+      if (no===2){ const d=Math.abs(Number(val)-Number(setVal)); return d<=3?"A":d<=5?"B":"C"; }
+      if (no===5){ const n=Number(val); return (n>=4&&n<=6)?"A":((Math.abs(n-4)<=0.5)||(n>6&&n<=6.5))?"B":"C"; }
+      if (no===7) return val.startsWith("OK")?"A":val.startsWith("<3/4")?"B":"C";
+      if (no===8) return val==="O"?"A":val==="-"?"B":"C";
+      if (no===9) return val==="Bersih"?"A":val==="Kotor"?"B":"C";
+      return (val==="Bersih"||val==="Tidak Bocor")?"A":"C";
+    }
+
+    function openForm(){
+      document.getElementById("rows").innerHTML = ITEMS.map(it=>`
+        <tr>
+          <td>${it.no}</td><td><strong>${it.name}</strong></td><td>${it.std}</td>
+          <td>${it.type==="num"
+            ? `<input type="number" step="0.1" id="i_${it.no}" value="${it.def}" oninput="calc()" />`
+            : `<select id="i_${it.no}" onchange="calc()">${it.opts.map(o=>`<option>${o}</option>`).join("")}</select>`}</td>
+          <td><span id="g_${it.no}" class="badge badge-A">A</span></td>
+        </tr>`).join("");
+      calc();
+      show("viewForm");
+    }
+
+    function calc(){
+      const s = document.getElementById("i_1").value;
+      ITEMS.forEach(it=>{
+        const g = grade(it.no, document.getElementById("i_"+it.no).value, s);
+        const el = document.getElementById("g_"+it.no);
+        el.textContent = g; el.className = "badge badge-"+g;
+      });
+    }
+
+    async function sendChecklist(){
+      const s = Number(document.getElementById("i_1").value);
+      const a = Number(document.getElementById("i_2").value);
+      const p = Number(document.getElementById("i_5").value);
+      const note = document.getElementById("note").value.trim();
+      const grades = ITEMS.map(it=>grade(it.no, document.getElementById("i_"+it.no).value, s));
+      const maxLevel = grades.includes("C")?"C":grades.includes("B")?"B":"A";
+      if ((maxLevel==="B"||maxLevel==="C") && !note){
+        document.getElementById("formErr").textContent = "Wajib isi keterangan karena ada Level B atau C.";
+        return;
+      }
+      const btn = document.getElementById("btnSend");
+      btn.disabled = true; btn.textContent = "Mengirim...";
+      const now = new Date();
+      const ts = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")} ${now.toTimeString().slice(0,5)}`;
+      const payload = {
+        logId: String(Date.now()), timestamp: ts, shift: session.shift,
+        teknisi: session.user, assetId, settingC: s, actualC: a, pressBar: p, maxLevel, catatan: note
+      };
+      try {
+        await fetch(GAS_URL, { method:"POST", mode:"no-cors", body:JSON.stringify(payload) });
+        document.getElementById("doneMeta").textContent = `Asset ${assetId} • Level ${maxLevel} • ${ts}`;
+        document.getElementById("note").value = "";
+        document.getElementById("formErr").textContent = "";
+        show("viewDone");
+      } catch {
+        document.getElementById("formErr").textContent = "Gagal mengirim ke Google Sheets. Cek koneksi/URL.";
+      } finally {
+        btn.disabled = false; btn.textContent = "Kirim Checklist";
+      }
+    }
+
+    const bits=[1,1,1,0,1,1,0,1,1,0,1,1,0,1,1,0,1,1,0,1,1,0,1,1,1];
+    document.getElementById("qrBox").innerHTML = bits.map(b=>`<div style="background:${b?"#0f172a":"transparent"}"></div>`).join("");
+  </script>
+</body>
+</html>
